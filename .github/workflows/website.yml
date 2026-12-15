@@ -1,11 +1,22 @@
-# Publishes the DevTrack website (the website/ folder) to GitHub Pages.
-# Runs only when something in website/ changes, or by hand from the Actions tab.
-name: Website
+# Publishes DevTrack to GitHub Pages (free, unlimited deploys):
+#   https://aditya-ossblip.github.io/devtrack/      the website (website/ folder)
+#   https://aditya-ossblip.github.io/devtrack/app/  the app (built from src/)
+# Runs when the website or the app changes, or by hand from the Actions tab.
+# Server changes (backend/) deploy on Render instead and don't run this.
+name: Website and app
 
 on:
   push:
     branches: [main]
-    paths: ['website/**']
+    paths:
+      - 'website/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - '.github/workflows/website.yml'
   workflow_dispatch:
 
 permissions:
@@ -25,9 +36,26 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build the app for /devtrack/app/
+        run: npx vite build --outDir _site/app --emptyOutDir
+        env:
+          VITE_BASE: /devtrack/app/
+          VITE_API_URL: https://devtrack-api-7qbm.onrender.com
+      - name: Add the website, and let app pages survive a refresh
+        run: |
+          cp -r website/. _site/
+          # GitHub Pages has no rewrites: unknown paths get 404.html, so make
+          # that the app's page and React Router shows the right screen.
+          cp _site/app/index.html _site/404.html
+          touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: website
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -8,7 +8,10 @@ import { defineConfig } from 'vite'
 // bound to.
 const BACKEND = process.env.VITE_API_TARGET || 'http://127.0.0.1:5001'
 
+// VITE_BASE is the folder the built app is served from. Locally and on Netlify
+// it is '/'; on GitHub Pages the app lives at /devtrack/app/.
 export default defineConfig({
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   server: {
     port: 5173,

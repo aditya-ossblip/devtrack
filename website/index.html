@@ -311,7 +311,7 @@
   /* Where the DevTrack app lives. Opened from your own computer, it is the
      Vite server there; on the live website, it is the app's public address.
      If the app's address changes, change LIVE_APP and nothing else. */
-  const LIVE_APP = 'https://devtrack-live.netlify.app';
+  const LIVE_APP = 'https://aditya-ossblip.github.io/devtrack/app';
   const onThisComputer = ['localhost', '127.0.0.1', ''].includes(location.hostname);
   const DEVTRACK_APP = onThisComputer ? 'http://localhost:5173' : LIVE_APP;
   document.querySelectorAll('[data-app]').forEach((a) => { a.href = DEVTRACK_APP + a.dataset.app; });

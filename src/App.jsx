@@ -19,7 +19,7 @@ import { ProjectProvider } from './state/ProjectContext.jsx'
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
       {/* Before anything asks the API who is signed in: on the live site the
           API may be asleep, and a failed check would sign people out. */}
       <ServerWake>
