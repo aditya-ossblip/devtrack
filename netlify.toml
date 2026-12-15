@@ -4,6 +4,9 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Skip the app build (and its deploy credits) when a push only touches the
+  # website, the server or the docs. Exit code 0 here means "nothing to build".
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)website' ':(exclude)backend' ':(exclude)docs' ':(exclude)*.md' ':(exclude)render.yaml' ':(exclude).github' ':(exclude)netlify.toml'"
 
 [build.environment]
   # Vite 8 needs Node 20.19+ or 22.12+.

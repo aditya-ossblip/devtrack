@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevTrack — Your project, in one place</title>
+<meta name="description" content="DevTrack — boards, files and progress for small teams, in one place.">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23a3e635'/%3E%3Cg fill='none' stroke='%23050505' stroke-width='5.5' stroke-linecap='round'%3E%3Cpath d='M11 10 L25 14.5'/%3E%3Cpath d='M11 20 L31 26.5'/%3E%3Cpath d='M11 30 L37 38.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#050505; --bg2:#0d0d0d; --panel:#121212; --line:#242424; --line2:#333;
+    --ink:#fff8f4; --ink2:rgba(255,248,244,.66); --ink3:rgba(255,248,244,.42);
+    --lime:#a3e635; --red:#ff4d4d;
+    --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --cond:'Geist','IBM Plex Sans',system-ui,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+    --wrap:1160px;
+  }
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       -webkit-font-smoothing:antialiased;line-height:1.55}
+  a{color:inherit}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+  .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3)}
+  .mark{display:block;color:var(--ink);flex:none}
+
+  nav.top{position:sticky;top:0;z-index:20;background:rgba(5,5,5,.82);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  nav.top .wrap{display:flex;align-items:center;gap:22px;height:58px}
+  nav.top .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;
+    letter-spacing:-.01em;text-decoration:none}
+  nav.top .links{display:flex;gap:22px;margin-left:auto;font-size:13.5px;color:var(--ink2)}
+  nav.top .links a{text-decoration:none}
+  nav.top .links a:hover{color:var(--ink)}
+
+  .btn{display:inline-flex;align-items:center;gap:9px;border-radius:7px;padding:11px 18px;
+    font-family:var(--sans);font-size:14px;font-weight:600;text-decoration:none;border:0;cursor:pointer;
+    white-space:nowrap}
+  .btn-lime{background:var(--lime);color:#050505}
+  .btn-lime:hover{filter:brightness(1.06)}
+  .btn-google{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+  .btn-ghost{color:var(--ink);border:1px solid var(--line2)}
+  .btn-ghost:hover{border-color:var(--ink3)}
+  .btn-sm{padding:8px 13px;font-size:13px}
+
+  footer.foot{padding:38px 0 46px;margin-top:40px}
+  footer.foot .wrap{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:flex-start}
+  footer.foot .who{font-size:13px;color:var(--ink3);line-height:1.8}
+  footer.foot .who b{color:var(--ink2);font-weight:500}
+  footer.foot .fine{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink3);text-align:right}
+
+  .reveal{opacity:1}
+  html.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.3,1)}
+  html.js .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){html.js .reveal{opacity:1;transform:none;transition:none}}
+
+  @media (max-width:760px){ nav.top .links{display:none} }
+
+  .hero{padding:clamp(56px,8vw,96px) 0 clamp(30px,5vw,60px);overflow:hidden}
+  .hero .wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(20px,4vw,56px);align-items:center}
+  .hero .top{max-width:560px}
+  .hero h1{font-family:var(--cond);font-weight:700;font-size:clamp(40px,5.2vw,74px);line-height:.98;
+    letter-spacing:-.035em;margin:14px 0 0}
+  .hero h1 s{text-decoration:none;color:var(--ink3)}
+  .hero h1 em{font-style:normal;color:var(--lime)}
+  .hero p{margin:24px 0 0;font-size:clamp(16px,1.5vw,19px);color:var(--ink2);max-width:52ch}
+
+  /* ---- the mess, and the one place it goes ---- */
+  .scene{position:relative;height:clamp(380px,40vw,480px)}
+  .frag{position:absolute;width:clamp(150px,16vw,210px);background:#0f0f0f;border:1px solid var(--line2);
+    border-radius:10px;padding:12px 14px;
+    transition:transform 1s cubic-bezier(.6,.02,.2,1),opacity .6s ease}
+  .frag .src{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);
+    margin-bottom:8px;display:flex;justify-content:space-between}
+  .frag .msg{font-size:13.5px;line-height:1.4}
+  .frag .msg + .msg{margin-top:6px;color:var(--ink2)}
+  .frag .file{font-family:var(--mono);font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frag .stale{color:var(--red);font-size:11px;margin-top:6px;font-family:var(--mono)}
+  .scene.together .frag{opacity:0}
+
+  .one{position:absolute;left:50%;top:50%;width:min(560px,100%);transform:translate(-50%,-44%) scale(.94);
+    opacity:0;background:#000;border:1px solid var(--line2);border-radius:12px;overflow:hidden;
+    transition:opacity .7s ease .35s,transform 1s cubic-bezier(.2,.7,.3,1) .3s;
+    box-shadow:0 40px 90px -30px rgba(163,230,53,.22)}
+  .scene.together .one{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .one .tb{display:flex;align-items:center;gap:9px;padding:10px 14px;border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:11px;color:var(--ink3)}
+  .one .tb .mark{color:var(--ink)}
+  .one .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px}
+  .one h6{margin:0 0 8px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--ink3);font-weight:500;text-transform:uppercase}
+  .one .done h6{color:var(--lime)}
+  .one .c{background:#0f0f0f;border:1px solid #1e1e1e;border-radius:6px;padding:8px 9px;margin-bottom:6px;font-size:12px}
+  .one .c small{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink3);margin-top:5px}
+  .one .fl{display:flex;gap:8px;padding:0 14px 14px;flex-wrap:wrap}
+  .one .fl span{font-family:var(--mono);font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);
+    border-radius:5px;padding:5px 8px}
+  .one .fl span b{color:var(--lime);font-weight:500;margin-left:6px}
+
+  /* ---- before / after ---- */
+  section.ba{padding:clamp(56px,8vw,100px) 0}
+  section.ba h2,section.why h2{font-family:var(--cond);font-size:clamp(32px,4.4vw,56px);line-height:1;letter-spacing:-.03em;margin:12px 0 30px;max-width:18ch}
+  .rows{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .row{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row > div{padding:18px 22px}
+  .row .q{color:var(--ink2);font-size:15px}
+  .row .q i{font-style:normal;display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-top:4px;letter-spacing:.04em}
+  .row .arrow{color:var(--ink3);text-align:center;padding:0}
+  .row .a{font-size:15px}
+  .row .a b{color:var(--lime);font-weight:500}
+  .row.head > div{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);padding:12px 22px;background:var(--bg2)}
+
+  section.why{padding:clamp(56px,8vw,100px) 0}
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .three > div{border:1px solid var(--line);border-radius:12px;padding:24px}
+  .three .n{font-family:var(--mono);font-size:11px;color:var(--lime)}
+  .three b{display:block;font-size:17px;margin:12px 0 8px;letter-spacing:-.01em}
+  .three p{margin:0;font-size:14px;color:var(--ink2)}
+
+  section.priv{padding:clamp(56px,8vw,90px) 0}
+  section.priv .wrap{display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,50px);align-items:center}
+  section.priv .lock{width:72px;height:72px;border-radius:16px;border:1px solid var(--line2);display:flex;
+    align-items:center;justify-content:center}
+  section.priv h3{font-family:var(--cond);font-size:clamp(26px,3.2vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
+  section.priv p{margin:10px 0 0;color:var(--ink2);max-width:58ch}
+  .cta{padding:clamp(60px,9vw,110px) 0}
+  .cta h2{font-family:var(--cond);font-size:clamp(34px,4.8vw,60px);letter-spacing:-.03em;line-height:1;margin:0 0 26px;max-width:16ch}
+  @media (max-width:800px){
+    .three{grid-template-columns:1fr} .row{grid-template-columns:1fr} .row .arrow{display:none}
+    .row .q{padding-bottom:4px} .row .a{padding-top:4px} .row.head{display:none}
+    .frag{width:150px} .one .cols{grid-template-columns:1fr 1fr}
+    .hero .wrap{grid-template-columns:1fr}
+  }
+
+  /* Background: slow aurora bands + fine grain, behind everything */
+  html{background:var(--bg)}
+  body{background:transparent}
+  .fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+  .fx .aurora{position:absolute;inset:0;opacity:.55}
+  .fx .aurora i{position:absolute;left:-20%;width:140%;height:42vh;filter:blur(60px);border-radius:50%;mix-blend-mode:screen}
+  .fx .aurora i:nth-child(1){top:-12vh;background:linear-gradient(90deg,transparent,rgba(163,230,53,.35),rgba(20,184,166,.28),transparent);animation:aurora1 18s ease-in-out infinite alternate}
+  .fx .aurora i:nth-child(2){top:4vh;background:linear-gradient(90deg,transparent,rgba(34,197,94,.25),rgba(163,230,53,.2),transparent);animation:aurora2 24s ease-in-out infinite alternate}
+  @keyframes aurora1{0%{transform:translateX(-12%) rotate(-4deg)}100%{transform:translateX(12%) rotate(3deg) scaleY(1.3)}}
+  @keyframes aurora2{0%{transform:translateX(10%) rotate(5deg)}100%{transform:translateX(-14%) rotate(-2deg) scaleY(.8)}}
+  .fx .grain{position:absolute;inset:0;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  @media (prefers-reduced-motion:reduce){.fx .aurora i{animation:none}}
+  /* ===== Strip, extra sections, scroll fade-in ===== */
+  .mq{overflow:hidden;position:relative;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .mq .tr{display:flex;width:max-content;animation:mq 40s linear infinite}
+  .mq.rev .tr{animation-direction:reverse}
+  .mq:hover .tr{animation-play-state:paused}
+  @keyframes mq{to{transform:translateX(-50%)}}
+  /* big band */
+  .band{padding:40px 0 10px}
+  .band span{font-family:var(--cond);font-weight:700;font-size:clamp(60px,10vw,150px);line-height:1;letter-spacing:-.04em;white-space:nowrap;padding-right:40px;
+    color:transparent;-webkit-text-stroke:1px rgba(163,230,53,.35)}
+  .band .tr{animation-duration:50s}
+  /* sections shared */
+  .xs{padding:clamp(56px,8vw,100px) 0}
+  .xs h2{font-family:var(--cond);font-size:clamp(32px,4.4vw,56px);line-height:1;letter-spacing:-.03em;margin:12px 0 34px;max-width:18ch}
+  /* S1 how it works */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative}
+  .steps::before{content:"";position:absolute;left:8%;right:8%;top:27px;height:1px;background:linear-gradient(90deg,var(--lime),transparent 50%,var(--lime));background-size:200% 100%;animation:flow 6s linear infinite;opacity:.5}
+  @keyframes flow{to{background-position:-200% 0}}
+  .step .dot{width:54px;height:54px;border-radius:50%;border:1px solid var(--lime);display:grid;place-items:center;font-family:var(--mono);color:var(--lime);background:var(--bg);position:relative;box-shadow:0 0 24px rgba(163,230,53,.2)}
+  .step b{display:block;font-size:18px;margin:18px 0 8px}
+  .step p{margin:0;color:var(--ink2);font-size:14.5px;max-width:32ch}
+  /* S2 feature grid */
+  .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .fcard{background:rgba(15,15,15,.7);border:1px solid var(--line);border-radius:14px;padding:22px;transition:transform .25s,border-color .25s,box-shadow .25s}
+  .fcard:hover{transform:translateY(-3px);border-color:rgba(163,230,53,.5);box-shadow:0 10px 40px rgba(163,230,53,.08)}
+  .fcard .ic{width:38px;height:38px;border-radius:10px;background:rgba(163,230,53,.1);border:1px solid rgba(163,230,53,.3);display:grid;place-items:center;color:var(--lime);font-family:var(--mono);font-size:15px}
+  .fcard b{display:block;font-size:16.5px;margin:16px 0 6px}
+  .fcard p{margin:0;font-size:14px;color:var(--ink2)}
+  /* S3 FAQ */
+  .faq{max-width:780px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line);padding:18px 4px}
+  .faq summary{cursor:pointer;list-style:none;font-size:17px;font-weight:500;display:flex;justify-content:space-between;gap:20px}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";color:var(--lime);font-family:var(--mono);font-size:20px;transition:transform .2s}
+  .faq details[open] summary::after{transform:rotate(45deg)}
+  .faq details p{margin:12px 0 0;color:var(--ink2);max-width:62ch}
+  /* reveal on scroll */
+  body.rv .rvi{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+  body.rv .rvi.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.mq .tr,.steps::before{animation:none}body.rv .rvi{opacity:1;transform:none}}
+  @media (max-width:860px){.steps,.fgrid{grid-template-columns:1fr}.steps::before{display:none}}
+  /* 3D conveyor of task cards under the hero (dimmed) */
+  .conveyor{padding:34px 0;perspective:900px;height:250px;box-sizing:content-box;overflow:hidden;
+    -webkit-mask:linear-gradient(transparent,#000 25%,#000 75%,transparent);mask:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+  .conveyor .plane{transform:rotateX(52deg) rotateZ(-8deg) scale(1.25);transform-origin:50% 40%;display:grid;gap:14px;margin-top:-10px;opacity:.72;filter:brightness(.82) saturate(.8)}
+  .conveyor .tr{display:flex;width:max-content;gap:12px;animation:mq 55s linear infinite}
+  .conveyor .tr.r{animation-direction:reverse;animation-duration:65s}
+  .conveyor .card{width:230px;flex:none;background:rgba(12,12,12,.92);border:1px solid #262626;border-left:3px solid var(--c,#555);border-radius:10px;padding:12px 14px;box-shadow:0 18px 30px rgba(0,0,0,.6)}
+  .conveyor .card b{display:block;font-size:14px;font-weight:600;color:rgba(255,248,244,.85)}
+  .conveyor .card small{display:flex;gap:8px;align-items:center;margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+  .conveyor .card small em{font-style:normal;color:var(--c);border:1px solid currentColor;border-radius:99px;padding:1px 7px}
+  @media (prefers-reduced-motion:reduce){.conveyor .tr{animation:none}}
+</style>
+<script>
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('js');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.15 });
+    addEventListener('DOMContentLoaded', () => document.querySelectorAll('.reveal').forEach((el) => io.observe(el)));
+  }
+</script>
+</head><body><div class="fx" aria-hidden="true"><div class="aurora"><i></i><i></i></div><div class="grain"></div></div><nav class="top"><div class="wrap">
+      <a class="brand" href="#"><svg class="mark" width="22" height="22" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M9 8 L25 13.1" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M9 19 L32 26.4" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M9 30 L39 39.6" stroke="#a3e635" stroke-width="3.4" stroke-linecap="round"/></svg> DevTrack</a>
+      <div class="links"><a href="#compare">Before & after</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#team">Team</a></div>
+      <a class="btn btn-lime btn-sm" data-app="/login" href="http://localhost:5173/login">Sign in</a>
+    </div></nav>
+    <header class="hero"><div class="wrap">
+      <div class="top">
+        <span class="lbl">For teams whose project lives in five apps</span>
+        <h1>Your project is <s>everywhere.</s><br><em>Put it in one place.</em></h1>
+        <p>The tasks are in a spreadsheet nobody updates. The files are in Drive, or a chat, or a pen drive.
+           The deadline changed in a message on Tuesday. DevTrack puts the tasks, the files and who’s doing
+           what on one shared board.</p>
+      </div>
+      <div class="scene" aria-hidden="true"><div class="frag" data-r="-4" style="left:0%;top:4%;transform:rotate(-4deg)"><div class="src"><span>WhatsApp · 214 unread</span></div><div class="msg">who’s doing the ER diagram??</div><div class="msg">deadline moved to fri i think</div></div><div class="frag" data-r="3" style="left:46%;top:0%;transform:rotate(3deg)"><div class="src"><span>Drive</span></div><div class="file">final_report_v3_REAL_final.docx</div></div><div class="frag" data-r="-2" style="left:52%;top:40%;transform:rotate(-2deg)"><div class="src"><span>Email</span></div><div class="msg">Fwd: Fwd: submission guidelines</div></div><div class="frag" data-r="2" style="left:8%;top:50%;transform:rotate(2deg)"><div class="src"><span>Sheets</span></div><div class="file">task tracker (old)</div><div class="stale">last edited 12 days ago</div></div><div class="frag" data-r="-3" style="left:40%;top:76%;transform:rotate(-3deg)"><div class="src"><span>Pen drive</span></div><div class="file">PROJECT_BACKUP (2)</div></div><div class="one">
+      <div class="tb"><svg class="mark" width="16" height="16" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M9 8 L25 13.1" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M9 19 L32 26.4" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M9 30 L39 39.6" stroke="#a3e635" stroke-width="3.4" stroke-linecap="round"/></svg> DEV · Board &amp; files</div>
+      <div class="cols">
+        <div><h6>To do</h6><div class="c">ER diagram<small>DEV-3 · Rittika · due Fri</small></div></div>
+        <div><h6>In progress</h6><div class="c">Final report<small>DEV-7 · Dipsa</small></div></div>
+        <div class="done"><h6>Done</h6><div class="c">Submission guidelines read<small>DEV-2 · Aditya</small></div></div>
+      </div>
+      <div class="fl"><span>final_report.docx<b>DEV-7</b></span><span>er-diagram.png<b>DEV-3</b></span><span>guidelines.pdf</span></div>
+    </div></div>
+    </div></header>
+
+    <div class="conveyor rvi" aria-hidden="true"><div class="plane"><div><div class="tr "><div class="card" style="--c:#888"><b>ER diagram</b><small>DEV-3<em>To do</em></small></div><div class="card" style="--c:#facc15"><b>Final report</b><small>DEV-7<em>In progress</em></small></div><div class="card" style="--c:#a3e635"><b>Submission guidelines read</b><small>DEV-2<em>Done</em></small></div><div class="card" style="--c:#60a5fa"><b>Use case diagram</b><small>DEV-4<em>In review</em></small></div><div class="card" style="--c:#facc15"><b>Login page</b><small>DEV-9<em>In progress</em></small></div><div class="card" style="--c:#888"><b>Test plan</b><small>DEV-11<em>To do</em></small></div><div class="card" style="--c:#888"><b>Presentation slides</b><small>DEV-12<em>To do</em></small></div><div class="card" style="--c:#a3e635"><b>Database schema</b><small>DEV-5<em>Done</em></small></div><div class="card" style="--c:#60a5fa"><b>Sprint 2 planning</b><small>DEV-10<em>In review</em></small></div><div class="card" style="--c:#888"><b>ER diagram</b><small>DEV-3<em>To do</em></small></div><div class="card" style="--c:#facc15"><b>Final report</b><small>DEV-7<em>In progress</em></small></div><div class="card" style="--c:#a3e635"><b>Submission guidelines read</b><small>DEV-2<em>Done</em></small></div><div class="card" style="--c:#60a5fa"><b>Use case diagram</b><small>DEV-4<em>In review</em></small></div><div class="card" style="--c:#facc15"><b>Login page</b><small>DEV-9<em>In progress</em></small></div><div class="card" style="--c:#888"><b>Test plan</b><small>DEV-11<em>To do</em></small></div><div class="card" style="--c:#888"><b>Presentation slides</b><small>DEV-12<em>To do</em></small></div><div class="card" style="--c:#a3e635"><b>Database schema</b><small>DEV-5<em>Done</em></small></div><div class="card" style="--c:#60a5fa"><b>Sprint 2 planning</b><small>DEV-10<em>In review</em></small></div></div></div><div><div class="tr r"><div class="card" style="--c:#60a5fa"><b>Sprint 2 planning</b><small>DEV-10<em>In review</em></small></div><div class="card" style="--c:#a3e635"><b>Database schema</b><small>DEV-5<em>Done</em></small></div><div class="card" style="--c:#888"><b>Presentation slides</b><small>DEV-12<em>To do</em></small></div><div class="card" style="--c:#888"><b>Test plan</b><small>DEV-11<em>To do</em></small></div><div class="card" style="--c:#facc15"><b>Login page</b><small>DEV-9<em>In progress</em></small></div><div class="card" style="--c:#60a5fa"><b>Use case diagram</b><small>DEV-4<em>In review</em></small></div><div class="card" style="--c:#a3e635"><b>Submission guidelines read</b><small>DEV-2<em>Done</em></small></div><div class="card" style="--c:#facc15"><b>Final report</b><small>DEV-7<em>In progress</em></small></div><div class="card" style="--c:#888"><b>ER diagram</b><small>DEV-3<em>To do</em></small></div><div class="card" style="--c:#60a5fa"><b>Sprint 2 planning</b><small>DEV-10<em>In review</em></small></div><div class="card" style="--c:#a3e635"><b>Database schema</b><small>DEV-5<em>Done</em></small></div><div class="card" style="--c:#888"><b>Presentation slides</b><small>DEV-12<em>To do</em></small></div><div class="card" style="--c:#888"><b>Test plan</b><small>DEV-11<em>To do</em></small></div><div class="card" style="--c:#facc15"><b>Login page</b><small>DEV-9<em>In progress</em></small></div><div class="card" style="--c:#60a5fa"><b>Use case diagram</b><small>DEV-4<em>In review</em></small></div><div class="card" style="--c:#a3e635"><b>Submission guidelines read</b><small>DEV-2<em>Done</em></small></div><div class="card" style="--c:#facc15"><b>Final report</b><small>DEV-7<em>In progress</em></small></div><div class="card" style="--c:#888"><b>ER diagram</b><small>DEV-3<em>To do</em></small></div></div></div><div><div class="tr "><div class="card" style="--c:#60a5fa"><b>Use case diagram</b><small>DEV-4<em>In review</em></small></div><div class="card" style="--c:#facc15"><b>Login page</b><small>DEV-9<em>In progress</em></small></div><div class="card" style="--c:#888"><b>Test plan</b><small>DEV-11<em>To do</em></small></div><div class="card" style="--c:#888"><b>Presentation slides</b><small>DEV-12<em>To do</em></small></div><div class="card" style="--c:#a3e635"><b>Database schema</b><small>DEV-5<em>Done</em></small></div><div class="card" style="--c:#60a5fa"><b>Sprint 2 planning</b><small>DEV-10<em>In review</em></small></div><div class="card" style="--c:#888"><b>ER diagram</b><small>DEV-3<em>To do</em></small></div><div class="card" style="--c:#facc15"><b>Final report</b><small>DEV-7<em>In progress</em></small></div><div class="card" style="--c:#a3e635"><b>Submission guidelines read</b><small>DEV-2<em>Done</em></small></div><div class="card" style="--c:#60a5fa"><b>Use case diagram</b><small>DEV-4<em>In review</em></small></div><div class="card" style="--c:#facc15"><b>Login page</b><small>DEV-9<em>In progress</em></small></div><div class="card" style="--c:#888"><b>Test plan</b><small>DEV-11<em>To do</em></small></div><div class="card" style="--c:#888"><b>Presentation slides</b><small>DEV-12<em>To do</em></small></div><div class="card" style="--c:#a3e635"><b>Database schema</b><small>DEV-5<em>Done</em></small></div><div class="card" style="--c:#60a5fa"><b>Sprint 2 planning</b><small>DEV-10<em>In review</em></small></div><div class="card" style="--c:#888"><b>ER diagram</b><small>DEV-3<em>To do</em></small></div><div class="card" style="--c:#facc15"><b>Final report</b><small>DEV-7<em>In progress</em></small></div><div class="card" style="--c:#a3e635"><b>Submission guidelines read</b><small>DEV-2<em>Done</em></small></div></div></div></div></div>
+<section class="ba" id="compare"><div class="wrap">
+      <span class="lbl">Before and after</span>
+      <h2>The questions stop being questions.</h2>
+      <div class="rows reveal">
+        <div class="row head"><div>Before</div><div></div><div>With DevTrack</div></div>
+        <div class="row"><div class="q">“Where’s the latest file?”<i>scroll up in the chat</i></div><div class="arrow">→</div>
+          <div class="a">The <b>Files</b> page — every upload, labelled with its task.</div></div>
+        <div class="row"><div class="q">“Who’s doing what?”<i>ask again</i></div><div class="arrow">→</div>
+          <div class="a">The <b>board</b> — every task has a name on it.</div></div>
+        <div class="row"><div class="q">“Is it done?”<i>wait for a reply</i></div><div class="arrow">→</div>
+          <div class="a">It’s in the <b>Done</b> column, or it isn’t.</div></div>
+        <div class="row"><div class="q">“Did the deadline move?”<i>search the chat</i></div><div class="arrow">→</div>
+          <div class="a"><b>Due dates</b> on the task — overdue work turns red by itself.</div></div>
+        <div class="row"><div class="q">“Who changed this?”<i>nobody knows</i></div><div class="arrow">→</div>
+          <div class="a"><b>History</b> on every task: who, what, when.</div></div>
+      </div>
+    </div></section>
+
+    <section class="xs how"><div class="wrap"><div class="lbl">How it works</div><h2 class="rvi">Three steps. Then just work.</h2>
+<div class="steps rvi"><div class="step"><div class="dot">01</div><b>Sign in with Google</b><p>No new password to remember. Your team signs in with the account they already use.</p></div>
+<div class="step"><div class="dot">02</div><b>Start a project, add your team</b><p>Name it, add people by email, give everyone a role.</p></div>
+<div class="step"><div class="dot">03</div><b>Work on one live board</b><p>Tasks, files and deadlines in one place, updating on everyone’s screen as it happens.</p></div></div></div></section>
+<section class="why" id="features"><div class="wrap">
+      <span class="lbl">Built for how small teams actually work</span>
+      <h2>No setup. No gatekeeper.</h2>
+      <div class="three">
+        <div class="reveal"><span class="n">01</span><b>Start in a minute</b>
+          <p>Create an account, start a project, and add your team by email. Nothing to install.</p></div>
+        <div class="reveal"><span class="n">02</span><b>Everyone can run it</b>
+          <p>Make anyone on the team an admin. The project doesn’t stall because one person is offline.</p></div>
+        <div class="reveal"><span class="n">03</span><b>Everyone sees it live</b>
+          <p>Move a card and it moves on everyone’s screen. No “refresh and check”.</p></div>
+      </div>
+    </div></section>
+
+    <section class="xs feat" id="inside"><div class="wrap"><div class="lbl">Inside DevTrack</div><h2 class="rvi">Everything the project needs. Nothing it doesn’t.</h2><div class="fgrid"><div class="fcard rvi"><div class="ic">▦</div><b>Board</b><p>To do, In progress, In review, Done. Drag a card and everyone sees it move.</p></div><div class="fcard rvi"><div class="ic">⇪</div><b>Files</b><p>Upload once, attach to the task. No more “which version?”.</p></div><div class="fcard rvi"><div class="ic">●</div><b>Live updates</b><p>Changes appear on every screen straight away, no refreshing.</p></div><div class="fcard rvi"><div class="ic">↻</div><b>Sprints</b><p>Plan the next two weeks and see what’s left.</p></div><div class="fcard rvi"><div class="ic">⌚</div><b>History</b><p>Every change on a task: who did it, and when.</p></div><div class="fcard rvi"><div class="ic">✉</div><b>Notifications</b><p>Know when something is assigned to you or someone comments.</p></div></div></div></section>
+<section class="priv" id="privacy"><div class="wrap">
+      <div class="lock"><svg class="mark" width="34" height="34" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M9 8 L25 13.1" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M9 19 L32 26.4" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M9 30 L39 39.6" stroke="#a3e635" stroke-width="3.4" stroke-linecap="round"/></svg></div>
+      <div><h3>Your project is yours. Nobody here can open it.</h3>
+        <p>There is no master account that can look inside. Only people you add to a project can see it —
+           not other users, and not the people who run DevTrack.</p></div>
+    </div></section>
+
+    <section class="xs faqs" id="faq"><div class="wrap"><div class="lbl">Questions</div><h2 class="rvi">Before you ask.</h2><div class="faq rvi"><details><summary>Is DevTrack free?</summary><p>Yes. There is nothing to pay and no card to enter.</p></details><details><summary>Do we need to install anything?</summary><p>No. It runs in the browser on any computer or phone. Sign in and start.</p></details><details><summary>Who can see our project?</summary><p>Only the people you add to it. There is no master account that can look inside, including the people who run DevTrack.</p></details><details><summary>Can more than one person be in charge?</summary><p>Yes. Make anyone on the team an admin, so work doesn’t stop when one person is away.</p></details><details><summary>How big can uploads be?</summary><p>Up to 10 MB a file and 100 MB per project, enough for reports, diagrams and slides.</p></details></div></div></section>
+<div class="band mq"><div class="tr"><span>One board. One place.</span><span>One board. One place.</span><span>One board. One place.</span><span>One board. One place.</span><span>One board. One place.</span><span>One board. One place.</span></div></div>
+<section class="cta" id="signin"><div class="wrap">
+      <h2>Move your project somewhere it can’t get lost.</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <a class="btn btn-lime" data-app="/register" href="http://localhost:5173/register">Get started</a>
+        <a class="btn btn-ghost" data-app="/login" href="http://localhost:5173/login">I already have an account</a>
+      </div>
+    </div></section>
+    <footer class="foot" id="team"><div class="wrap">
+      <div class="who"><b>Built by</b><br>Aditya Kundu &middot; Ambika Bhakta<br>Rittika Barman &middot; Dipsa Dey</div>
+      <div class="who"><b>Made at</b><br>JIS University</div>
+      <div class="fine">DevTrack v1.0<br>Every day, a little further.<br><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a></div>
+    </div></footer>
+<script>
+(() => {
+  const scene = document.querySelector('.scene'); if (!scene) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { scene.classList.add('together'); return; }
+  const frags = [...scene.querySelectorAll('.frag')];
+  function apart(){ scene.classList.remove('together');
+    frags.forEach(f => f.style.transform = `rotate(${f.dataset.r}deg)`); }
+  function together(){
+    const box = scene.getBoundingClientRect();
+    frags.forEach(f => { const r = f.getBoundingClientRect();
+      const dx = box.left + box.width/2 - (r.left + r.width/2), dy = box.top + box.height/2 - (r.top + r.height/2);
+      f.style.transform = `translate(${dx}px,${dy}px) scale(.5) rotate(0deg)`; });
+    scene.classList.add('together');
+  }
+  apart();
+  (function loop(){ setTimeout(together, 3200); setTimeout(apart, 8200); setTimeout(loop, 9400); })();
+})();
+</script>
+<script>
+  /* Where the DevTrack app lives. Opened from your own computer, it is the
+     Vite server there; on the live website, it is the app's public address.
+     If the app's address changes, change LIVE_APP and nothing else. */
+  const LIVE_APP = 'https://devtrack-live.netlify.app';
+  const onThisComputer = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+  const DEVTRACK_APP = onThisComputer ? 'http://localhost:5173' : LIVE_APP;
+  document.querySelectorAll('[data-app]').forEach((a) => { a.href = DEVTRACK_APP + a.dataset.app; });
+</script><script>
+  // Fade sections in as they scroll into view (skipped if the visitor prefers less motion).
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    document.body.classList.add('rv');
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+    document.querySelectorAll('.rvi').forEach((el) => io.observe(el));
+  }
+</script></body></html>
