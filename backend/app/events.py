@@ -7,6 +7,7 @@ screens by itself.
 """
 
 import logging
+import threading
 
 from flask import request
 from flask_socketio import emit, join_room, leave_room
@@ -23,6 +24,34 @@ from .models import Activity, User
 # runs. Kept in memory on purpose - a connection only exists while the server
 # is up, and every client reconnects (and re-authenticates) after a restart.
 _socket_users: dict[str, int] = {}
+
+# Who has each project open right now, for the online dots: project id ->
+# {socket id -> user id}. A person with two tabs open counts once. In memory
+# for the same reason as _socket_users; the server runs one process.
+_presence: dict[int, dict[str, int]] = {}
+_presence_lock = threading.Lock()
+
+
+def online_user_ids(project_id) -> list[int]:
+    with _presence_lock:
+        return sorted(set(_presence.get(int(project_id), {}).values()))
+
+
+def _send_presence(project_id, to=None) -> None:
+    payload = {'projectId': int(project_id), 'userIds': online_user_ids(project_id)}
+    socketio.emit('presence', payload, to=to or project_room(project_id))
+
+
+def _forget_socket(sid) -> list[int]:
+    """Drop one connection from every project; return the projects it was in."""
+    left = []
+    with _presence_lock:
+        for project_id, sockets in list(_presence.items()):
+            if sockets.pop(sid, None) is not None:
+                left.append(project_id)
+            if not sockets:
+                _presence.pop(project_id, None)
+    return left
 
 
 def project_room(project_id) -> str:
@@ -90,17 +119,39 @@ def handle_join_project(data):
         return
 
     join_room(project_room(project_id))
+    with _presence_lock:
+        _presence.setdefault(int(project_id), {})[request.sid] = user.id
     emit('joined_project', {'projectId': int(project_id)})
+    _send_presence(project_id)
+
+
+def handle_presence_get(data):
+    """Send the asker who is on this project right now (only if they're in it)."""
+    project_id = (data or {}).get('projectId')
+    if project_id is None:
+        return
+    with _presence_lock:
+        joined = request.sid in _presence.get(int(project_id), {})
+    if joined:
+        _send_presence(project_id, to=request.sid)
 
 
 def handle_leave_project(data):
     project_id = (data or {}).get('projectId')
     if project_id is not None:
         leave_room(project_room(project_id))
+        with _presence_lock:
+            sockets = _presence.get(int(project_id), {})
+            sockets.pop(request.sid, None)
+            if not sockets:
+                _presence.pop(int(project_id), None)
+        _send_presence(project_id)
 
 
 def handle_disconnect(*_reason):
     _socket_users.pop(request.sid, None)
+    for project_id in _forget_socket(request.sid):
+        _send_presence(project_id)
 
 
 def init_socket_handlers(sio):
@@ -115,6 +166,7 @@ def init_socket_handlers(sio):
     sio.on_event('connect', handle_connect)
     sio.on_event('join_project', handle_join_project)
     sio.on_event('leave_project', handle_leave_project)
+    sio.on_event('presence_get', handle_presence_get)
     sio.on_event('disconnect', handle_disconnect)
 
 

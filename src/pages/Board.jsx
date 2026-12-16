@@ -12,11 +12,37 @@ import { useAuth } from '../state/AuthContext.jsx'
 import { useBoard } from '../state/useBoard.js'
 import { pickFocus } from '../state/focus.js'
 import { useMembers } from '../state/useMembers.js'
+import { usePresence } from '../state/usePresence.js'
+import { daysUntil } from '../state/focus.js'
 import { useProjects } from '../state/ProjectContext.jsx'
 import ProjectEmpty from '../components/ProjectEmpty.jsx'
 import '../styles/board-live.css'
 
 const FOCUS_MODE_KEY = 'devtrack.focusMode'
+
+// Quick filters above the board. Each keeps only the matching cards in every
+// column; the counts show how many there are across the whole board.
+const QUICK_FILTERS = [
+  { id: 'all', label: 'All', test: () => true },
+  { id: 'mine', label: 'Mine', test: (issue, me) => issue.assigneeId === me },
+  { id: 'overdue', label: 'Overdue', test: (issue) => Boolean(issue.overdue), danger: true },
+  { id: 'high', label: 'High priority', test: (issue) => issue.priority === 'highest' || issue.priority === 'high' },
+]
+
+// The coloured top edge of each column (styles/look.css).
+function columnTone(col) {
+  if (col.category === 'done') return 'col-done'
+  if (col.category === 'todo') return 'col-todo'
+  return /review/i.test(col.name) ? 'col-review' : 'col-progress'
+}
+
+function partOfDay(date = new Date()) {
+  const h = date.getHours()
+  if (h < 5) return 'evening'
+  if (h < 12) return 'morning'
+  if (h < 17) return 'afternoon'
+  return 'evening'
+}
 const FRESH_MS = 2600
 
 function readFocusMode() {
@@ -37,6 +63,8 @@ export default function Board() {
     { sprintId: sprintFilter === 'all' ? undefined : sprintFilter }
   )
   const { members } = useMembers(projectId)
+  const online = usePresence(projectId)
+  const [quick, setQuick] = useState('all')
 
   const [dragId, setDragId] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
@@ -90,6 +118,16 @@ export default function Board() {
       .catch(() => setSprints([]))
   }, [projectId])
 
+  const quickFilter = QUICK_FILTERS.find((f) => f.id === quick) ?? QUICK_FILTERS[0]
+  const shownColumns = useMemo(
+    () =>
+      quick === 'all'
+        ? columns
+        : columns.map((col) => ({ ...col, issues: col.issues.filter((issue) => quickFilter.test(issue, user?.id)) })),
+    [columns, quick, quickFilter, user?.id]
+  )
+  const shownCount = shownColumns.reduce((n, col) => n + col.issues.length, 0)
+
   if (projectStatus === 'empty') return <ProjectEmpty />
 
   const states = columns.map((col) => ({ id: col.id, name: col.name, category: col.category }))
@@ -108,7 +146,7 @@ export default function Board() {
 
   return (
     <>
-      <Topbar title={project?.name ?? 'Board'} subtitle={project?.key} members={members}>
+      <Topbar title={project?.name ?? 'Board'} subtitle={project?.key} members={members} online={online}>
         <button
           type="button"
           className="btn btn-primary"
@@ -121,6 +159,8 @@ export default function Board() {
 
       <div className="board-shell">
         <div className="app-content">
+          <Greeting firstName={user?.name?.split(' ')[0]} sprint={activeSprint} />
+
           <FocusStrip
             picks={focus.picks}
             remaining={focus.remaining}
@@ -158,7 +198,26 @@ export default function Board() {
           </div>
 
           <div className="board-toolbar">
-            <label className="row" style={{ gap: 8 }}>
+            <div className="quick-filters" role="group" aria-label="Quick filters">
+              {QUICK_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`qf${f.danger ? ' qf--danger' : ''}`}
+                  aria-pressed={quick === f.id}
+                  onClick={() => setQuick(f.id)}
+                >
+                  {f.label}
+                  <b>{f.id === 'all' ? allIssues.length : allIssues.filter((issue) => f.test(issue, user?.id)).length}</b>
+                </button>
+              ))}
+            </div>
+            {quick !== 'all' && (
+              <span className="qf-result">
+                Showing {shownCount} of {allIssues.length}
+              </span>
+            )}
+            <label className="row toolbar-sprint" style={{ gap: 8 }}>
               <span className="muted" style={{ fontSize: 12.5 }}>Showing</span>
               <select
                 className="select"
@@ -189,12 +248,12 @@ export default function Board() {
             </div>
           ) : (
             <div className="board">
-              {columns.map((col) => {
+              {shownColumns.map((col) => {
                 const overLimit = col.wipLimit && col.issues.length > col.wipLimit
                 return (
                   <section
                     key={col.id}
-                    className={`column${dropTarget === col.id ? ' is-drop-target' : ''}${overLimit ? ' is-over-limit' : ''}`}
+                    className={`column ${columnTone(col)}${dropTarget === col.id ? ' is-drop-target' : ''}${overLimit ? ' is-over-limit' : ''}`}
                     onDragOver={(e) => {
                       e.preventDefault()
                       e.dataTransfer.dropEffect = 'move'
@@ -219,6 +278,7 @@ export default function Board() {
                           isDragging={dragId === issue.id}
                           dimmed={focusMode === 'me' && issue.assigneeId !== user?.id}
                           fresh={fresh.has(issue.id)}
+                          mine={issue.assigneeId === user?.id}
                           onDragStart={(e, item) => {
                             setDragId(item.id)
                             e.dataTransfer.effectAllowed = 'move'
@@ -232,7 +292,11 @@ export default function Board() {
                         />
                       ))}
 
-                      {col.issues.length === 0 && <div className="column-empty">Drop an issue here</div>}
+                      {col.issues.length === 0 && (
+                        <div className="column-empty">
+                          {quick === 'all' ? 'Drop an issue here' : `No ${quickFilter.label.toLowerCase()} issues here`}
+                        </div>
+                      )}
                     </div>
 
                     <button
@@ -259,6 +323,7 @@ export default function Board() {
           projectId={projectId}
           userId={user?.id}
           members={members}
+          online={online}
           myIssueIds={myIssueIds}
           onActivity={markFresh}
         />
@@ -299,6 +364,33 @@ function Stat({ label, value, note, tone = 'neutral', pct }) {
       {pct != null && (
         <div className="stat-bar">
           <span style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Greeting({ firstName, sprint }) {
+  const now = new Date()
+  const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const left = sprint?.endDate ? daysUntil(sprint.endDate, now) : null
+  return (
+    <div className="greet">
+      <div>
+        <p className="greet-date">{date}</p>
+        <h2 className="greet-title">
+          Good {partOfDay(now)}
+          {firstName ? `, ${firstName}` : ''}.
+        </h2>
+      </div>
+      {sprint && left != null && left >= 0 && (
+        <div className="greet-sprint">
+          <span className="greet-sprint-num">{left}</span>
+          <span>
+            {left === 1 ? 'day' : 'days'} left in
+            <br />
+            <b>{sprint.name}</b>
+          </span>
         </div>
       )}
     </div>

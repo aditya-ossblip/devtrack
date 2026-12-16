@@ -1,5 +1,7 @@
 """Live updates: the socket layer and the activity feed that rides on it."""
 
+import pytest
+
 from app.extensions import db, socketio
 from app.models import Activity
 
@@ -89,3 +91,57 @@ def test_the_history_survives_a_restart(app, client, world, auth):
     history = client.get(f"/api/projects/{world['project'].id}/activity",
                          headers=auth('lead@test.local')).get_json()['activity']
     assert any(entry['verb'] == 'issue.moved' for entry in history)
+
+
+@pytest.fixture(autouse=True)
+def fresh_presence():
+    """Who-is-online lives in server memory; start every test with nobody."""
+    from app import events
+
+    with events._presence_lock:
+        events._presence.clear()
+    yield
+
+
+def presence_of(received):
+    return [m['args'][0] for m in received if m['name'] == 'presence']
+
+
+def test_joining_a_project_tells_the_room_who_is_online(app, client, world):
+    pid = world['project'].id
+    manager = live(app, client, 'manager@test.local')
+    manager.emit('join_project', {'projectId': pid})
+    first = presence_of(manager.get_received())
+    assert first and first[-1]['userIds'] == [world['manager'].id]
+
+    dev = live(app, client, 'dev@test.local')
+    dev.emit('join_project', {'projectId': pid})
+    seen = presence_of(manager.get_received())
+    assert seen and sorted(seen[-1]['userIds']) == sorted([world['manager'].id, world['dev'].id])
+
+
+def test_leaving_or_disconnecting_removes_the_dot(app, client, world):
+    pid = world['project'].id
+    manager = live(app, client, 'manager@test.local')
+    manager.emit('join_project', {'projectId': pid})
+    dev = live(app, client, 'dev@test.local')
+    dev.emit('join_project', {'projectId': pid})
+    manager.get_received()
+
+    dev.disconnect()
+    seen = presence_of(manager.get_received())
+    assert seen and seen[-1]['userIds'] == [world['manager'].id]
+
+
+def test_presence_get_answers_only_people_in_the_project(app, client, world, new_user):
+    pid = world['project'].id
+    manager = live(app, client, 'manager@test.local')
+    manager.emit('join_project', {'projectId': pid})
+    manager.get_received()
+    manager.emit('presence_get', {'projectId': pid})
+    assert presence_of(manager.get_received())
+
+    new_user('Out Sider', 'out@test.local')
+    outsider = live(app, client, 'out@test.local')
+    outsider.emit('presence_get', {'projectId': pid})
+    assert not presence_of(outsider.get_received())

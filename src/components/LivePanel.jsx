@@ -110,7 +110,7 @@ function arrange(entries, now) {
  * (a server restart, a laptop waking up) the history is reloaded when it comes
  * back, so nothing in the gap is missed.
  */
-export default function LivePanel({ projectId, userId, members = [], myIssueIds, onActivity }) {
+export default function LivePanel({ projectId, userId, members = [], online, myIssueIds, onActivity }) {
   const [entries, setEntries] = useState([])
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
@@ -191,9 +191,15 @@ export default function LivePanel({ projectId, userId, members = [], myIssueIds,
           <ul className="lp-members">
             {members.map((member) => (
               <li key={member.id} className="lp-member">
-                <div className="avatar avatar-sm">{member.initials}</div>
+                <div className="avatar avatar-sm">
+                  {member.initials}
+                  {online && <span className={`presence${online.has(member.id) ? ' is-on' : ''}`} aria-hidden="true" />}
+                </div>
                 <span className="lp-member-name">
                   {member.id === userId ? `${member.name} (you)` : member.name}
+                  {online && (
+                    <small className="lp-member-status">{online.has(member.id) ? 'On the board' : 'Away'}</small>
+                  )}
                 </span>
                 {member.projectRole && <span className="lp-role">{member.projectRole}</span>}
               </li>

@@ -7,13 +7,14 @@ export default function IssueCard({
   isDragging,
   dimmed = false,
   fresh = false,
+  mine = false,
   onDragStart,
   onDragEnd,
   onOpen,
 }) {
   return (
     <article
-      className={`issue-card${isDragging ? ' is-dragging' : ''}${dimmed ? ' is-dimmed' : ''}${fresh ? ' is-fresh' : ''}`}
+      className={`issue-card p-${issue.priority || 'medium'}${mine ? ' is-mine' : ''}${isDragging ? ' is-dragging' : ''}${dimmed ? ' is-dimmed' : ''}${fresh ? ' is-fresh' : ''}`}
       draggable
       onDragStart={(e) => onDragStart?.(e, issue)}
       onDragEnd={onDragEnd}
