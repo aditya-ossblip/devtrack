@@ -11,6 +11,7 @@ import Topbar from '../components/Topbar.jsx'
 import { useAuth } from '../state/AuthContext.jsx'
 import { useBoard } from '../state/useBoard.js'
 import { pickFocus } from '../state/focus.js'
+import CrewView from '../components/CrewView.jsx'
 import { useMembers } from '../state/useMembers.js'
 import { usePresence } from '../state/usePresence.js'
 import { daysUntil } from '../state/focus.js'
@@ -19,6 +20,7 @@ import ProjectEmpty from '../components/ProjectEmpty.jsx'
 import '../styles/board-live.css'
 
 const FOCUS_MODE_KEY = 'devtrack.focusMode'
+const VIEW_KEY = 'devtrack.boardView'
 
 // Quick filters above the board. Each keeps only the matching cards in every
 // column; the counts show how many there are across the whole board.
@@ -58,13 +60,28 @@ export default function Board() {
   const [sprintFilter, setSprintFilter] = useState('all')
   const [sprints, setSprints] = useState([])
 
-  const { columns, moveIssue, applyIssue, dropIssue, stats, status, error, reload } = useBoard(
+  const { columns, moveIssue, moveAndAssign, applyIssue, dropIssue, stats, status, error, reload } = useBoard(
     projectId,
     { sprintId: sprintFilter === 'all' ? undefined : sprintFilter }
   )
   const { members } = useMembers(projectId)
   const online = usePresence(projectId)
   const [quick, setQuick] = useState('all')
+  const [view, setView] = useState(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'crew' ? 'crew' : 'board'
+    } catch {
+      return 'board'
+    }
+  })
+  function chooseView(next) {
+    setView(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // private windows can refuse storage; the choice just won't be remembered
+    }
+  }
 
   const [dragId, setDragId] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
@@ -198,6 +215,14 @@ export default function Board() {
           </div>
 
           <div className="board-toolbar">
+            <div className="seg view-seg" role="group" aria-label="Board or Crew view">
+              <button type="button" aria-pressed={view === 'board'} onClick={() => chooseView('board')}>
+                Board
+              </button>
+              <button type="button" aria-pressed={view === 'crew'} onClick={() => chooseView('crew')}>
+                Crew
+              </button>
+            </div>
             <div className="quick-filters" role="group" aria-label="Quick filters">
               {QUICK_FILTERS.map((f) => (
                 <button
@@ -246,6 +271,16 @@ export default function Board() {
             <div className="app-loading" style={{ minHeight: 240 }}>
               <div className="spinner" />
             </div>
+          ) : view === 'crew' ? (
+            <CrewView
+              columns={shownColumns}
+              members={members}
+              online={online}
+              userId={user?.id}
+              freshIds={fresh}
+              onMove={moveAndAssign}
+              onOpen={(item) => setOpenIssueId(item.id)}
+            />
           ) : (
             <div className="board">
               {shownColumns.map((col) => {

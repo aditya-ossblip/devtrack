@@ -109,6 +109,36 @@ export function useBoard(projectId, { sprintId } = {}) {
     }
   }, [])
 
+  // Crew view: move to a state and/or hand the issue to someone else in one
+  // save. Same optimistic update and roll-back as moveIssue.
+  const moveAndAssign = useCallback(async (issueId, targetStateId, assigneeId) => {
+    const snapshot = columnsRef.current
+    const current = snapshot.flatMap((col) => col.issues).find((issue) => issue.id === issueId)
+    if (!current) return
+    const sameState = snapshot.some((col) => col.id === targetStateId && col.issues.some((i) => i.id === issueId))
+    const samePerson = (current.assigneeId ?? null) === (assigneeId ?? null)
+    if (sameState && samePerson) return
+
+    let optimistic = sameState ? snapshot : moveIssueInColumns(snapshot, issueId, targetStateId)
+    optimistic = optimistic.map((col) => ({
+      ...col,
+      issues: col.issues.map((i) => (i.id === issueId ? { ...i, assigneeId: assigneeId ?? null } : i)),
+    }))
+    setColumns(optimistic)
+    setError('')
+
+    const body = {}
+    if (!sameState) body.stateId = Number(targetStateId)
+    if (!samePerson) body.assigneeId = assigneeId ?? null
+    try {
+      const { data } = await api.patch(`/issues/${issueId}`, body)
+      setColumns((now) => upsertIssueInColumns(now, data.issue))
+    } catch (err) {
+      setColumns(snapshot)
+      setError(errorMessage(err, 'Could not move that issue.'))
+    }
+  }, [])
+
   const applyIssue = useCallback((issue) => {
     setColumns((current) => upsertIssueInColumns(current, issue))
   }, [])
@@ -165,5 +195,5 @@ export function useBoard(projectId, { sprintId } = {}) {
     }
   }, [columns])
 
-  return { columns, moveIssue, applyIssue, dropIssue, stats, status, error, reload: load }
+  return { columns, moveIssue, moveAndAssign, applyIssue, dropIssue, stats, status, error, reload: load }
 }
